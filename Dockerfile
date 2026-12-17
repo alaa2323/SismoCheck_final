@@ -1,0 +1,8 @@
+FROM python:3.12-slim
+WORKDIR /app
+ENV DATABASE=/tmp/seismic.db
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt gunicorn
+COPY . .
+EXPOSE 3000
+CMD ["gunicorn", "--timeout", "900", "--bind", "0.0.0.0:3000", "app:app"]

@@ -1,0 +1,63 @@
+{
+  "dataset": "Richter's Predictor (séisme de Gorkha, Népal, 2015)",
+  "rows": 155459,
+  "score": 0.46,
+  "rules": [
+    {
+      "name": "IA01 - Règle apprise (Népal)",
+      "level": "moyen",
+      "conditions": [
+        {
+          "field": "age",
+          "op": ">",
+          "value": "7"
+        },
+        {
+          "field": "age",
+          "op": "<=",
+          "value": "17"
+        },
+        {
+          "field": "nb_etages",
+          "op": ">",
+          "value": "1"
+        }
+      ],
+      "message": "Dataset Népal : 57 % des 30221 bâtiments de ce groupe ont des dommages de niveau moyen."
+    },
+    {
+      "name": "IA02 - Règle apprise (Népal)",
+      "level": "moyen",
+      "conditions": [
+        {
+          "field": "age",
+          "op": ">",
+          "value": "17"
+        },
+        {
+          "field": "nb_etages",
+          "op": "<=",
+          "value": "2"
+        }
+      ],
+      "message": "Dataset Népal : 60 % des 40843 bâtiments de ce groupe ont des dommages de niveau moyen."
+    },
+    {
+      "name": "IA03 - Règle apprise (Népal)",
+      "level": "eleve",
+      "conditions": [
+        {
+          "field": "age",
+          "op": ">",
+          "value": "17"
+        },
+        {
+          "field": "nb_etages",
+          "op": ">",
+          "value": "2"
+        }
+      ],
+      "message": "Dataset Népal : 44 % des 18816 bâtiments de ce groupe ont des dommages de niveau eleve."
+    }
+  ]
+}
