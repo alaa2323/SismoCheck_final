@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head"><div><h1>Modèles</h1><p>Prédiction du degré de dégâts (1 faible, 2 moyen, 3 destruction quasi totale).</p></div></div>
+<form method="post" action="{{ url_for('models_train') }}" class="panel mb-4 row g-2 align-items-end" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Entraînement en cours…'">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="col-md-4">Échantillon<select name="sample" class="form-select">{% for v,l in sizes.items() %}<option value="{{ v }}" {{ 'selected' if v==30000 }}>{{ l }}</option>{% endfor %}</select></label>
+  <label class="col-md-3">Profondeur des arbres<input type="number" name="depth" min="3" max="30" value="{{ res.depth if res else 14 }}" class="form-control"></label>
+  <label class="col-md-3">Arbres (forêt)<input type="number" name="trees" min="10" max="300" value="{{ res.trees if res else 100 }}" class="form-control"></label>
+  <div class="col-md-2"><button class="btn btn-primary w-100">Entraîner</button></div>
+</form>
+{% if not res %}<div class="panel">Aucun résultat : lancez un entraînement.</div>{% else %}
+<div class="panel mb-4"><div class="panel-title">Comparaison des modèles</div>
+  <div class="panel-sub">{{ res.rows }} bâtiments sur {{ res.total }} · {{ res.features }} variables · test : {{ res.test_rows }} · {{ res.trained_at }} · référence (classe majoritaire) : {{ '%.1f'|format(res.baseline*100) }} %</div>
+  <div class="table-responsive"><table class="table"><tr><th>Modèle</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1 macro</th><th>Accuracy entraînement</th><th>Durée</th></tr>
+  {% for m in res.models.values() %}<tr><td>{{ m.name }}</td>{% for k in ['accuracy','precision','recall','f1','train_accuracy'] %}<td>{{ '%.1f'|format(m[k]*100) }} %</td>{% endfor %}<td>{{ m.seconds }} s</td></tr>{% endfor %}</table></div>
+  <canvas id="compare" height="110"></canvas></div>
+<div class="panel mb-4"><div class="panel-title">Détail d’un modèle</div>
+  <select id="pick" class="form-select mb-3">{% for k,m in res.models.items() %}<option value="{{ k }}" {{ 'selected' if k=='forest' }}>{{ m.name }}</option>{% endfor %}</select>
+  <div class="panel-sub">Matrice de confusion (lignes : réel, colonnes : prédit)</div><div id="confusion" class="table-responsive"></div>
+  <div class="panel-sub">Résultats par classe</div><div id="classes" class="table-responsive"></div>
+  <div class="panel-sub">Importance des variables</div><canvas id="importance" height="220"></canvas></div>
+<div class="panel mb-4"><div class="panel-title">Répartition des données</div><canvas id="distribution" height="100"></canvas></div>
+<div class="panel mb-4"><div class="panel-title">Matrice de corrélation</div><div class="panel-sub">Variables numériques les plus liées à damage_grade</div><div id="corr" class="table-responsive small"></div></div>
+<div class="panel mb-4"><div class="panel-title">Facteurs de dégâts</div><div class="panel-sub">Part de chaque degré (%) selon la variable. Les lettres sont les codes anonymisés du dataset ; 0/1 = non/oui. Une association n’est pas une cause.</div>
+  <select id="factor" class="form-select mb-3">{% for k in res.factors %}<option>{{ k }}</option>{% endfor %}</select><canvas id="factors" height="140"></canvas></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if res %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const R={{ res|tojson }}, G=['Degré 1','Degré 2','Degré 3'], C=['#2e9e6b','#e8a33d','#d9483b'], $=id=>document.getElementById(id);
+const chart=(id,labels,datasets,options={})=>{Chart.getChart($(id))?.destroy();new Chart($(id),{type:'bar',data:{labels,datasets},options})};
+const table=(head,rows)=>'<table class="table table-bordered text-center"><tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+rows.join('')+'</table>';
+const cell=(v,a,rgb='46,110,200')=>`<td style="background:rgba(${rgb},${a*.75})">${v}</td>`;
+const M=Object.values(R.models);
+chart('compare',['Accuracy','Precision','Recall','F1'],M.map((m,i)=>({label:m.name,data:['accuracy','precision','recall','f1'].map(k=>+(m[k]*100).toFixed(1))})),{scales:{y:{min:0,max:100}}});
+function detail(){const m=R.models[$('pick').value];
+ $('confusion').innerHTML=table(['',...G],m.confusion.map((r,i)=>{const s=r.reduce((a,b)=>a+b)||1;return `<tr><th>${G[i]}</th>`+r.map(v=>cell(v,v/s)).join('')+'</tr>'}));
+ $('classes').innerHTML=table(['Classe','Precision','Recall','F1','Effectif'],m.classes.map((c,i)=>`<tr><th>${G[i]}</th>`+c.slice(0,3).map(v=>`<td>${(v*100).toFixed(1)} %</td>`).join('')+`<td>${c[3]}</td></tr>`));
+ chart('importance',m.importance.map(x=>x[0]),[{label:m.name,data:m.importance.map(x=>x[1])}],{indexAxis:'y'});}
+function factors(){const f=R.factors[$('factor').value];chart('factors',f.labels,f.grades.map((d,i)=>({label:G[i],data:d,backgroundColor:C[i]})),{scales:{x:{stacked:true},y:{stacked:true,max:100}}});}
+chart('distribution',G,[{label:'Bâtiments',data:R.distribution,backgroundColor:C}]);
+$('corr').innerHTML=table(['',...R.corr.labels],R.corr.values.map((r,i)=>`<tr><th>${R.corr.labels[i]}</th>`+r.map(v=>cell(v.toFixed(2),Math.abs(v),v<0?'217,72,59':'46,110,200')).join('')+'</tr>'));
+$('pick').onchange=detail;$('factor').onchange=factors;detail();factors();
+</script>{% endif %}{% endblock %}

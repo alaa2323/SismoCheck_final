@@ -1,0 +1,25 @@
+# À COLLER À LA FIN DE azure-pipelines.yml (étape 6.5 du guide), SEULEMENT après avoir
+# créé le projet Vercel, installé l'extension et ajouté VERCEL_TOKEN et AZURE_TOKEN (étapes 6.1 à 6.4).
+# Remplacer les deux "A_REMPLACER" par le Project ID et le Team ID de Vercel.
+# Non testé : je n'ai pas accès à votre compte Vercel.
+  - stage: CD
+    dependsOn: CI
+    condition: and(succeeded(), or(eq(variables['Build.Reason'], 'PullRequest'), eq(variables['Build.SourceBranch'], 'refs/heads/main')))
+    jobs:
+      - job: Vercel
+        variables:
+          isMain: $[eq(variables['Build.SourceBranch'], 'refs/heads/main')]
+        steps:
+          - script: mkdir -p public && cp -r static public/static
+          - task: vercel-deployment-task@3
+            name: Deploy
+            inputs:
+              vercelProjectId: "A_REMPLACER"
+              vercelTeamId: "A_REMPLACER"
+              vercelToken: $(VERCEL_TOKEN)
+              production: $(isMain)
+          - task: vercel-azdo-pr-comment-task@3
+            condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+            inputs:
+              azureToken: $(AZURE_TOKEN)
+              deploymentTaskMessage: $(Deploy.deploymentTaskMessage)

@@ -1,0 +1,16 @@
+# À COLLER À LA FIN DE azure-pipelines.yml (étape 7.4 du guide), SEULEMENT après avoir créé
+# le registre ACR et la connexion de service nommée acr-sismocheck (étapes 7.2 et 7.3).
+# Non testé : je n'ai pas accès à votre abonnement Azure.
+  - stage: Docker
+    dependsOn: CI
+    condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
+    jobs:
+      - job: BuildPush
+        steps:
+          - task: Docker@2
+            inputs:
+              command: buildAndPush
+              containerRegistry: acr-sismocheck
+              repository: sismocheck
+              dockerfile: Dockerfile
+              tags: $(Build.BuildId)

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Règles apprises (IA)</h1><p>Les règles importées restent désactivées jusqu'à la validation par un expert.</p></div>
+</div>
+{% if model %}
+<div class="panel mb-4">
+  <div class="panel-title">{{ model.dataset }}</div>
+  <div class="panel-sub">{{ model.rows }} bâtiments · précision équilibrée {{ model.score }} (hasard = 0,33)</div>
+  {% for r in model.rules %}
+  <div class="rule-card">
+    <div class="bar {{ r.level }}"></div>
+    <div><strong>{{ r.name }}</strong> <span class="badge text-bg-{{ LEVEL_COLORS[r.level] }} ms-2">{{ LEVEL_LABELS[r.level] }}</span><br>
+      {% for c in r.conditions %}<code>{{ c.field }} {{ c.op }} {{ c.value }}</code>{{ ' ET ' if not loop.last }}{% endfor %}
+      <div class="text-muted small mt-1">{{ r.message }}</div></div>
+  </div>
+  {% endfor %}
+</div>
+<form method="post" action="{{ url_for('ai_import') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn-primary">Proposer ces règles</button>
+</form>
+{% else %}
+<div class="panel">Aucun modèle : lancez <code>python train_ai.py</code>.</div>
+{% endif %}
+{% endblock %}
